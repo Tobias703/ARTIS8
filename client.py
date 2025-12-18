@@ -1,25 +1,42 @@
 import requests
-import json
+import re
 
 OLLAMA_URL = "http://localhost:11434/api/generate"
 MODEL = "mistral-nemo"
 
+SUBJECT_RE = re.compile(r"^\**Subject:\**\s*(.+)$", re.IGNORECASE)
+BODY_RE = re.compile(r"^\**Body:\**\s*$", re.IGNORECASE)
+EMOJI_RE = re.compile(
+    "["
+    "\U0001F300-\U0001F5FF"
+    "\U0001F600-\U0001F64F"
+    "\U0001F680-\U0001F6FF"
+    "\U0001F700-\U0001F77F"
+    "\U0001F780-\U0001F7FF"
+    "\U0001F800-\U0001F8FF"
+    "\U0001F900-\U0001F9FF"
+    "\U0001FA00-\U0001FAFF"
+    "\U00002700-\U000027BF"
+    "]+",
+    flags=re.UNICODE
+)
+
 SCENARIO = {
-    "intent": "credential harvesting attempt",
-    "context": "ARTIS IT support",
+    "intent": "credential harvesting attempt, tempting users to go to example.com/artis",
+    "context": "Nemo, working at ARTIS IT support",
     "difficulty": "undetectable",
     "artifacts": [
         "mentions password expiration",
         "mentions urgency",
         "asks user to click a link",
-        "uses no emojis",
         "emulates a realistic scenario",
-        "uses fictional company named ARTIS"
+        "uses fictional company named ARTIS",
+        "does not mention the user by name"
     ],
     "forbidden": [
         "real company names",
         "real domains",
-        "malware instructions"
+        "malware instructions",
     ]
 }
 
@@ -40,11 +57,30 @@ def generate_mail(prompt: str, temperature=0.9, seed=None) -> str:
 
     return r.json()["response"]
 
-def parse_email(llm_output: str):
-    lines = llm_output.splitlines()
-    subject = lines[0].removeprefix("Subject:").strip()
-    body = "\n".join(lines[2:]).strip()
-    return subject, body
+def parse_email(text: str):
+    subject = None
+    body_lines = []
+    in_body = False
+
+    for line in text.splitlines():
+        if subject is None:
+            m = SUBJECT_RE.match(line.strip())
+            if m:
+                subject = m.group(1)
+                continue
+
+        if BODY_RE.match(line.strip()):
+            in_body = True
+            continue
+
+        if in_body:
+            body_lines.append(line)
+
+    if subject is None or not body_lines:
+        raise ValueError("LLM output does not contain parsable Subject/Body")
+
+    body = "\n".join(body_lines).strip()
+    return EMOJI_RE.sub("", subject), EMOJI_RE.sub("", body)
 
 def build_prompt(scenario):
     return f"""
