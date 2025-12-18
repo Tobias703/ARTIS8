@@ -1,2 +1,4 @@
 .env
-emails.txt
+mails.txt
+data/**/*
+__pycache__/**/*

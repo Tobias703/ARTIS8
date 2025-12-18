@@ -1,4 +1,12 @@
 # Mass Mailer
+## Requirements:
+### If you are planning to use this script in Template-mode only, you will need the following:
+- An installed version of Python
+### If you also want to use the script in AI-mode, you will also need:
+- docker compose
+#### And optionally, if you have an NVIDIA GPU:
+- nvidia container toolkit
+- cuda 
 ## Usage:
 ### .env
 Create a `.env` file in the root directory of this Project
@@ -16,6 +24,12 @@ For the Password, if you are using a google account, access your settings, look 
 ### mails.txt
 Create a `mails.txt` file, that contains your target email addresses, seperated by newlines.
 
-### Starting the Script
-Run the script by selecting your `mails.txt` file and the Template. Templates are found in-code.\
-Example: `python main.py announcement emails.txt`
+## Starting the Script
+### Template Mode
+Run the script by selecting the Template. Templates are found in-code. It will automatically use a file named `mails.txt` for the mails, as described above.\
+Example: `python main.py announcement`
+
+### AI Mode
+The Script can also query an AI to automatically generate a phishing-mail for you to make detection of templates more difficult. To do this, you first have to start the ollama-docker container by using `docker compose up -d` in the terminal.\
+Now, you can start the script as you normally would via Pyhton without any parameters: `python main.py`.\
+The first run of the script might take a very long while, as ollama first has to download the over 7 GB heavy `mistral-nemo`, which is the AI used, to generate the mails.

@@ -4,6 +4,7 @@ import ssl
 from email.message import EmailMessage
 from pathlib import Path
 import sys
+from client import *
 
 # -------------------- configuration --------------------
 
@@ -95,51 +96,54 @@ def build_message(from_addr: str, to_addr: str, subject: str, body: str) -> Emai
 
 def main():
     cfg = load_config()
-
-    if len(sys.argv) != 3:
+    if len(sys.argv) == 2:
+        mode = 1
+    elif len(sys.argv) == 1:
+        mode = 2
+    else:
         print("usage: python bulk_mailer.py <template_name> <email_list_file>")
         print(f"available templates: {', '.join(TEMPLATES.keys())}")
         sys.exit(1)
-
-    template_name = sys.argv[1]
-    email_file = Path(sys.argv[2])
-
-    if template_name not in TEMPLATES:
-        raise RuntimeError(f"Unknown template: {template_name}")
-
+        
+    email_file = Path("mails.txt")
     if not email_file.exists():
-        raise RuntimeError(f"Email list not found: {email_file}")
-
+            raise RuntimeError(f"Email list not found: {email_file}")
+        
+    if mode == 1:
+        template_name = sys.argv[1]
+        if template_name not in TEMPLATES:
+            raise RuntimeError(f"Unknown template: {template_name}")
+        template = TEMPLATES[template_name]
+        mail_subject = template["subject"]
+        mail_body = template["body"]
+    else:
+        mail_subject, mail_body = parse_email(generate_mail(build_prompt(SCENARIO)))
+        
     smtp_host = cfg["SMTP_HOST"]
     smtp_port = int(cfg["SMTP_PORT"])
     smtp_user = cfg["SMTP_USER"]
     smtp_pass = cfg["SMTP_PASS"]
     from_addr = cfg["FROM_ADDR"]
-
+    
     recipients = load_recipients(email_file)
-    template = TEMPLATES[template_name]
-
+    
     context = ssl.create_default_context()
-
     if smtp_port == 465:
         server = smtplib.SMTP_SSL(smtp_host, smtp_port, context=context)
     else:
         server = smtplib.SMTP(smtp_host, smtp_port)
         server.starttls(context=context)
-
     with server:
         server.login(smtp_user, smtp_pass)
-
         for addr in recipients:
             msg = build_message(
                 from_addr=from_addr,
                 to_addr=addr,
-                subject=template["subject"],
-                body=template["body"]
+                subject=mail_subject,
+                body=mail_body
             )
             server.send_message(msg)
             print(f"sent to {addr}")
-
     print(f"done ({len(recipients)} emails)")
 
 
