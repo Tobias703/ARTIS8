@@ -117,7 +117,9 @@ def main():
         mail_subject = template["subject"]
         mail_body = template["body"]
     else:
-        mail_subject, mail_body = parse_email(generate_mail(build_prompt(SCENARIO)))
+        data = generate_mail(build_prompt(SCENARIO))
+        print(data)
+        mail_subject, mail_body = parse_email(data)
         
     smtp_host = cfg["SMTP_HOST"]
     smtp_port = int(cfg["SMTP_PORT"])
