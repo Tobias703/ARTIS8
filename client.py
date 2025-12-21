@@ -22,7 +22,7 @@ EMOJI_RE = re.compile(
 )
 
 SCENARIO = {
-    "intent": "credential harvesting attempt, tempting users to go to example.com/artis",
+    "intent": "credential harvesting attempt, tempting users to go to artis.corn:3000/changePassword",
     "context": "Nemo, working at ARTIS IT support",
     "difficulty": "undetectable",
     "artifacts": [
