@@ -24,7 +24,7 @@ EMOJI_RE = re.compile(
 )
 
 SCENARIO = {
-    "intent": "credential harvesting attempt, tempting users to go to artis.corn:3000/changePassword",
+    "intent": "credential harvesting attempt, tempting users to go to https://artisphishingwebsite-production-e45b.up.railway.app/changePassword",
     "context": "Nemo, working at ARTIS IT support",
     "difficulty": "undetectable",
     "artifacts": [
@@ -60,6 +60,9 @@ def generate_mail(prompt: str, temperature=0.9, seed=None) -> str:
     return r.json()["response"]
 
 def parse_email(text: str):
+    pattern = re.compile(r'\[([^\]]+)\]\(([^)]+)\)')
+    text = pattern.sub(r'\2', text)
+    
     subject = None
     body_lines = []
 
